@@ -83,10 +83,20 @@ def _init_stealth_headers():
             fallback_ver = int(m.group(1)) if m else 132
             browsers = [Browser(name="chrome", min_version=fallback_ver, max_version=fallback_ver)]
 
-        gen = HeaderGenerator(
-            browser=browsers, os=_detect_browser_os(), device="desktop"
-        )
-        _stealth_headers = dict(gen.generate())
+        try:
+            gen = HeaderGenerator(
+                browser=browsers, os=_detect_browser_os(), device="desktop"
+            )
+            _stealth_headers = dict(gen.generate())
+        except Exception:
+            # browserforge 数据落后于真实 Chrome 版本时（精确 pin 找不到），
+            # 降级为不 pin 版本，让 browserforge 选最新支持的版本
+            gen = HeaderGenerator(
+                browser=[Browser(name="chrome")],
+                os=_detect_browser_os(),
+                device="desktop",
+            )
+            _stealth_headers = dict(gen.generate())
 
         # Override with user's real UA if set (keeps Sec-Ch-Ua from browserforge)
         if env_ua:
